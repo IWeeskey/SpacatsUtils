@@ -1,0 +1,30 @@
+# Нормализация переводов строк
+* text=auto
+
+# Unity-ассеты: сцены, префабы и прочий YAML сливаются только через UnityYAMLMerge
+*.unity      merge=unityyamlmerge eol=lf
+*.prefab     merge=unityyamlmerge eol=lf
+*.asset      merge=unityyamlmerge eol=lf
+*.mat        merge=unityyamlmerge eol=lf
+*.controller merge=unityyamlmerge eol=lf
+*.anim       merge=unityyamlmerge eol=lf
+
+# Бинарное — не трогать
+*.png  binary
+*.jpg  binary
+*.psd  binary
+*.fbx  binary
+*.wav  binary
+*.mp3  binary
+*.dll  binary
+
+# Сгенерированное и кэши — не в git
+.cache/**       export-ignore
+Library/**      export-ignore
+
+# Конфигурация драйвера слияния (ставится в git config, см. Docs/architecture.md):
+#   git config merge.unityyamlmerge.name  "Unity SmartMerge"
+#   git config merge.unityyamlmerge.driver  '"<путь>/UnityYAMLMerge" merge -p %O %A %B %A'
+
+# Git-хуки — строго LF, иначе не запустятся на Unix
+.githooks/**  text eol=lf
