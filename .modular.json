@@ -1,0 +1,18 @@
+{
+  "module_roots": [],
+  "protected_branches": [
+    "main",
+    "dev"
+  ],
+  "release_prefix": "release/",
+  "task_branch_prefix": "tasks/",
+  "max_file_mb": 40,
+  "max_modules_per_task": 3,
+  "test_results": "",
+  "commands": {
+    "build": "",
+    "test": "",
+    "lint": "",
+    "api_snapshot": "python tools/api_snapshot.py --check"
+  }
+}

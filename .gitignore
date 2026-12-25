@@ -1,0 +1,31 @@
+# Локальные логи и заметки оркестратора
+work/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Unity: рабочая папка примеров в репозиторий не идёт — коммитится Examples~
+Examples/
+
+# Unity и IDE
+Library/
+Temp/
+Logs/
+obj/
+Build/
+Builds/
+UserSettings/
+MemoryCaptures/
+*.csproj
+*.sln
+*.user
+.vs/
+.idea/
+.vsconfig
+.cache/
+TestResults/
+
+.DS_Store
+Thumbs.db

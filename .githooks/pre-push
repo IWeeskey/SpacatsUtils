@@ -1,0 +1,8 @@
+#!/bin/sh
+# Тонкая обёртка: git запускает этот файл, а логика — в hooks/checks.py.
+set -e
+dir=$(dirname "$0")
+if command -v python3 >/dev/null 2>&1; then
+    exec python3 "$dir/hooks/checks.py" pre_push "$@"
+fi
+exec python "$dir/hooks/checks.py" pre_push "$@"
