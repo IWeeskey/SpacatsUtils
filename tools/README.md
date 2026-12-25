@@ -1,6 +1,6 @@
 # tools/
 
-CLI-инструменты процесса. Контракт — в `../docs/tools.md`, здесь реализация.
+CLI-инструменты процесса. Этот файл — контракт тулкита, реализация — в `tools/*.py`.
 
 Правило: если проверка может быть кодом, она должна быть кодом. Модель вызывает
 команду и получает JSON, а не рассуждает о том, что правильно.
@@ -10,9 +10,13 @@ CLI-инструменты процесса. Контракт — в `../docs/to
 инструменты не вызывают `SetForegroundWindow`, `ShowWindow`/`ShowWindowAsync`, не посылают
 OS-ввод и не активируют окна. Обычные live-команды Pipeline в уже открытом Unity
 (`editor invoke_menu`, `capture editor_window`, screen-снимки, `script eval`/`run`, live
-PlayMode/`test run` под `PlayModeFocusGuard`) разрешены: это не OS-ввод, а фактическую смену
-foreground ловит host-страж `lib/focus-guard.js`, который отменяет всех modular-агентов и
-ставит latch. Полный контракт — `../docs/unity.md` §3–4, §9, §14 и `../docs/tools.md`.
+PlayMode/`test run` под `PlayModeFocusGuard`) разрешены: это не OS-ввод. Фактическую смену
+foreground фиксируют FocusLogger и FocusGuard — это только пассивный журнал: подозрительная
+смена фокуса пишется в журнал, но ничего не отменяет, не блокирует, не уведомляет и не
+озвучивается; текущие агенты и задачи продолжаются, latch не требуется. FocusGuard
+установленного оркестратора — пассивный журнал v3: политика `record-only`, `status()`
+отдаёт `latch: null`, `focus_guard_ack` — no-op, подтверждение или снятие не требуется.
+Остановка всех агентов — только по прямой команде человека `СТОП`/`STOP` в чате.
 
 ## Состав
 
@@ -26,7 +30,7 @@ foreground ловит host-страж `lib/focus-guard.js`, который от�
 | `repomap.py` | карта кода под бюджет токенов | **готово** |
 | `api_snapshot.py` | публичная поверхность модуля | **готово** |
 | `sentinel.py` | метка сборки из артефакта | **готово** |
-| `requirements.py` | сверка `Docs/requirements.md` с файлами | **готово** |
+| `requirements.py` | сверка требований проекта (версии и lock-файлы) с файлами | **готово** |
 | `surface.py` | общий разбор публичной поверхности C# | **готово** |
 | `bootstrap_project.py` | новый приватный Unity-проект: Unity CLI, рамка, пакеты, GitHub, гейт | **готово** |
 | `blocker_guard.py` | окна/адресный снимок целевого HWND (`probe`), подтверждённая кнопка (`dismiss --confirm`), ожидание Unity (`unity-wait`), цикл `watch` с JSONL-логом и `focus-changed` (фокус НЕ возвращается), снятие только разрешённых модалок, архив recovery-бэкапов перед `No` | **готово** |
@@ -54,7 +58,7 @@ tools/task.py backmerge 1.4               # обратный перенос ли
 смешаны модули и инфраструктура или файл больше лимита; несколько модулей и задач в
 одном коммите допустимы. Гейт для коммита и PR не требуется.
 Артефакты задач (`tasks/#<N>/…`) едут в том же коммите, что и модули, как и контракты
-модулей `Docs/modules/<Module>.md` (объявлены в шапке `CLAUDE.md` полем `contract`).
+модулей (объявлены в шапке `CLAUDE.md` модуля полем `contract`).
 `start` и `backmerge` перед `git switch` вызывают `unity_branch_guard.py` в auto-режиме:
 не-Unity, CI и проекты без `Assets/Editor/PrepareBranchSwitch.cs` не затронуты; при
 подключённом Unity с dirty-сценой/PlayMode/модалкой команда отказывает до смены ветки.
@@ -228,9 +232,13 @@ URP-модалки `ProjectSettings/URPProjectSettings.asset` меняется �
 `watch` циклически следит за диалогами Unity, пишет JSONL-лог событий и скриншоты в
 `Logs/blockers/`, фиксирует смену OS-фокуса событием `focus-changed`, но НЕ возвращает
 фокус и НЕ активирует окна (клик — адресный `PostMessage` диалогу/кнопке), и
-останавливается с кодом 2 на неизвестном диалоге (не нажимая его). Перехват фокуса —
-сигнал аварийного стопа FocusGuard; агент не продолжает работу и не повторяет действие. Лимит попыток не даёт
-закликивать неисчезающий диалог. `watch` не запускается автоматически в фоне.
+останавливается с кодом 2 на неизвестном диалоге (не нажимая его). Смена OS-фокуса —
+только запись `focus-changed` в журнал (пассивный FocusGuard v3 установленного
+оркестратора: политика `record-only`, `latch: null`, `focus_guard_ack` — no-op,
+подтверждение или снятие не требуется, без отмены агентов и уведомлений); агент
+продолжает работу. Остановка всех агентов — только по прямой команде человека
+`СТОП`/`STOP` в чате. Лимит попыток не даёт закликивать неисчезающий
+диалог. `watch` не запускается автоматически в фоне.
 
 Диалог «The open scene(s) have been modified externally» с кнопкой Reload распознаётся, но
 по умолчанию не входит в белый список: `unity-wait`/`watch` не нажимают Reload без явного
@@ -248,9 +256,10 @@ tools/unity_branch_guard.py --project-path . [--timeout 30] [--interval 1] [--au
 Перед сменой ветки: если к Unity-проекту подключён живой редактор, ждёт `ready`,
 проверяет `playMode: stopped`, `compiling: false` и `sceneDirty: false` (если поле есть),
 вызывает `unity command 'editor invoke_menu' --path "Tools/Modular/PrepareBranchSwitch"`.
-Меню из `templates/unity/PrepareBranchSwitch.cs` отказывает в batch/PlayMode/компиляции/
-Prefab Stage/dirty-сцене и переводит редактор на пустую untitled-сцену, оставляя его
-открытым; `editor focus` и batch не используются. Вне Unity/без редактора — успешный no-op.
+Редакторский скрипт проекта-потребителя `Assets/Editor/PrepareBranchSwitch.cs` (меню
+`Tools/Modular/PrepareBranchSwitch`) отказывает в batch/PlayMode/компиляции/Prefab
+Stage/dirty-сцене и переводит редактор на пустую untitled-сцену, оставляя его открытым;
+`editor focus` и batch не используются. Вне Unity/без редактора — успешный no-op.
 Коды: 0 — prepared/skipped, 2 — блокер/отказ, 3 — таймаут, 4 — ошибка использования.
 `--auto` при отсутствии `Assets/Editor/PrepareBranchSwitch.cs` делает no-op (старые проекты
 не ломаются).

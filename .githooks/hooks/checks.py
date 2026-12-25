@@ -144,13 +144,19 @@ def is_zero(sha: str) -> bool:
     return bool(sha) and set(sha) == {"0"}
 
 
+def branch_name(ref: str) -> str:
+    """Имя ветки из полного ref; совместимо с Python 3.8."""
+    prefix = "refs/heads/"
+    return ref[len(prefix):] if ref.startswith(prefix) else ref
+
+
 def blocked_ref(ref: str, remote_sha: str) -> bool:
     """Защищённые ветки: обновление и удаление запрещены.
 
     Исключение — `release/<x.y>` при создании (в remote ветки ещё нет): заморозка линии
     и есть первый push. Дальше в линию правки едут только PR-ами, как и в `dev`.
     """
-    branch = ref.removeprefix("refs/heads/")
+    branch = branch_name(ref)
     if branch in PROTECTED:
         return True
     if branch.startswith("release/"):
@@ -182,7 +188,7 @@ def pre_push() -> int:
             continue
         _local_ref, local_sha, remote_ref, remote_sha = parts
         deleting = is_zero(local_sha)
-        branch = remote_ref.removeprefix("refs/heads/")
+        branch = branch_name(remote_ref)
         if deleting:
             errors.append(
                 f"удаление ветки {branch} запрещено: ветки живут вечно, история не чистится"
@@ -227,4 +233,11 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception as exc:  # noqa: BLE001 - хук отдаёт человеку сообщение, а не traceback
+        print("", file=sys.stderr)
+        print(f"✗ checks.py: внутренняя ошибка: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print("  операция остановлена; исправь причину и повтори", file=sys.stderr)
+        print("", file=sys.stderr)
+        sys.exit(2)

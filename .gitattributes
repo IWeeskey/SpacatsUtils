@@ -22,7 +22,7 @@
 .cache/**       export-ignore
 Library/**      export-ignore
 
-# Конфигурация драйвера слияния (ставится в git config, см. Docs/architecture.md):
+# Конфигурация драйвера слияния (ставится в git config):
 #   git config merge.unityyamlmerge.name  "Unity SmartMerge"
 #   git config merge.unityyamlmerge.driver  '"<путь>/UnityYAMLMerge" merge -p %O %A %B %A'
 

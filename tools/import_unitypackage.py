@@ -84,7 +84,9 @@ def project_path(root: Path, pathname: str) -> Path:
     if rel.is_absolute() or ".." in rel.parts:
         raise Fatal(f"недопустимый путь в пакете: {pathname}")
     target = root.joinpath(*rel.parts).resolve()
-    if not target.is_relative_to(root):
+    try:
+        target.relative_to(root)
+    except ValueError:
         raise Fatal(f"путь выходит за пределы проекта: {pathname}")
     return target
 

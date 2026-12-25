@@ -467,7 +467,7 @@ def cmd_commit(args, config) -> int:
     metas = [issue_meta(number, config.root) for number in issues]
     kind = commit_type_many([meta["labels"] if meta else [] for meta in metas], args.type)
     # Скоуп — имя модуля строчными (`combat`), а не путь от корня: путь съедает
-    # лимит заголовка в 100 символов и расходится с docs/commit-style.md.
+    # лимит заголовка в 100 символов и расходится с Docs/commit-style.md.
     scope = args.scope or ",".join(module.lower() for module in modules)
 
     subject = args.subject.strip()

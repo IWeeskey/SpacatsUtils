@@ -13,8 +13,8 @@
 Если живого редактора нет или это не Unity-проект — успешный no-op (CI и не-Unity не задеты).
 
 Это единственный разрешённый агенту `editor invoke_menu`: меню не открывает и не
-активирует окно (см. docs/unity.md §3). Если фокус всё же сменится, host FocusGuard
-оркестратора остановит всех modular-агентов и поставит latch — повторять нельзя.
+активирует окно. Фактическую смену фокуса фиксирует FocusLogger/FocusGuard —
+пассивный журнал без отмены агентов, latch и уведомлений; работа продолжается.
 
     tools/unity_branch_guard.py --project-path .
     tools/unity_branch_guard.py --project-path . --auto
@@ -75,8 +75,8 @@ HINT_DIALOG = (
     "tools/blocker_guard.py probe/watch; не переключай ветку под модалкой."
 )
 HINT_SCRIPT = (
-    "Добавь Assets/Editor/PrepareBranchSwitch.cs из templates/unity (bootstrap/apply "
-    "копируют все guard-скрипты), дождись компиляции и повтори."
+    "Добавь редакторский скрипт Assets/Editor/PrepareBranchSwitch.cs с меню "
+    "Tools/Modular/PrepareBranchSwitch, дождись компиляции и повтори."
 )
 HINT_INVOKE = (
     "Меню Tools/Modular/PrepareBranchSwitch не выполнено. Проверь консоль Unity, "

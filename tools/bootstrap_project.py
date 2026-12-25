@@ -118,7 +118,9 @@ def text_tail(text: str, limit: int = 1200) -> str:
 
 
 def parse_repo(value: str, actor: str) -> tuple[str, str]:
-    raw = value.strip().removesuffix(".git")
+    raw = value.strip()
+    if raw.endswith(".git"):
+        raw = raw[:-4]
     if "/" in raw:
         owner, name = raw.split("/", 1)
     else:
